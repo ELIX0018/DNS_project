@@ -1,6 +1,61 @@
 import json
 import os
-from typing import List, Dict
+import re
+from typing import List, Dict, Tuple
+
+
+def extract_domain_from_url(url: str) -> str:
+    """
+    从URL或类似格式的字符串中提取纯域名
+    支持格式：
+    - https://www.example.com/path -> example.com
+    - http://example.com:8080 -> example.com
+    - www.example.com -> example.com
+    - example.com/path -> example.com
+    """
+    url = url.strip().lower()
+    
+    # 移除协议头 (http://, https://, ftp:// 等)
+    url = re.sub(r'^[a-zA-Z]+://', '', url)
+    
+    # 移除用户名密码部分 (user:pass@)
+    url = re.sub(r'^[^@]+@', '', url)
+    
+    # 移除端口号 (:8080)
+    url = re.sub(r':\d+.*$', '', url)
+    
+    # 移除路径和查询参数 (/path?query)
+    url = re.sub(r'[/?#].*$', '', url)
+    
+    # 移除末尾的点
+    url = url.rstrip('.')
+    
+    # 如果以 www. 开头，尝试去掉（可选，保留完整域名）
+    # 这里我们保留完整域名，但也可以选择提取二级域名
+    
+    return url
+
+
+def is_valid_domain(domain: str) -> bool:
+    """
+    验证域名格式是否有效
+    """
+    if not domain or len(domain) > 253:
+        return False
+    
+    # 域名正则表达式
+    pattern = r'^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$'
+    
+    if not re.match(pattern, domain):
+        return False
+    
+    # 检查每个标签长度不超过63
+    labels = domain.split('.')
+    for label in labels:
+        if len(label) > 63 or len(label) == 0:
+            return False
+    
+    return True
 
 
 class FilterConfig:
@@ -77,16 +132,29 @@ class FilterConfig:
         except Exception as e:
             print(f"保存配置文件失败: {e}")
 
-    def add_domain(self, domain: str) -> bool:
+    def add_domain(self, domain: str) -> Tuple[bool, str]:
         """
         添加要屏蔽的域名
+        返回: (成功与否, 消息)
         """
-        domain = domain.lower().strip()
-        if domain and domain not in self.blocked_domains:
-            self.blocked_domains.append(domain)
-            self.save_config()
-            return True
-        return False
+        # 从URL中提取域名
+        cleaned_domain = extract_domain_from_url(domain)
+        
+        # 验证域名格式
+        if not cleaned_domain:
+            return False, "域名不能为空"
+        
+        if not is_valid_domain(cleaned_domain):
+            return False, f"无效的域名格式: {domain}"
+        
+        # 检查是否已存在
+        if cleaned_domain in self.blocked_domains:
+            return False, f"域名已存在: {cleaned_domain}"
+        
+        # 添加到列表
+        self.blocked_domains.append(cleaned_domain)
+        self.save_config()
+        return True, f"已添加域名: {cleaned_domain}"
 
     def remove_domain(self, domain: str) -> bool:
         """

@@ -41,13 +41,37 @@ class DNSServer:
     def should_block(self, domain: str) -> bool:
         """
         检查域名是否应该被屏蔽
+        域名匹配规则：
+        1. 精确匹配或子域名匹配（大小写不敏感）
+        2. 关键词匹配（大小写不敏感）
         """
-        for blocked_domain in self.config.blocked_domains:
-            if domain.endswith(blocked_domain) or blocked_domain in domain:
-                return True
+        # 统一转换为小写进行比较
+        domain_lower = domain.lower()
         
+        # 检查域名列表
+        for blocked_domain in self.config.blocked_domains:
+            blocked_lower = blocked_domain.lower()
+            
+            # 精确匹配：domain == blocked_domain
+            if domain_lower == blocked_lower:
+                print(f"[屏蔽: 精确匹配 {domain} -> {blocked_domain}")
+                return True
+            
+            # 子域名匹配：domain 是 blocked_domain 的子域名
+            # 例如：www.baidu.com 匹配 baidu.com
+            if domain_lower.endswith('.' + blocked_lower):
+                print(f"[屏蔽]: 子域名匹配 {domain} -> {blocked_domain}")
+                return True
+            
+            # 反向检查：blocked_domain 是 domain 的子域名（不太常见，但也支持）
+            # 例如：baidu.com 匹配 www.baidu.com（上面的反向情况）
+            # 这种情况已经被 endswith 处理了
+        
+        # 检查关键词列表
         for keyword in self.config.blocked_keywords:
-            if keyword in domain:
+            keyword_lower = keyword.lower()
+            if keyword_lower in domain_lower:
+                print(f"[屏蔽]: 关键词匹配 {domain} 包含 {keyword}")
                 return True
         
         return False

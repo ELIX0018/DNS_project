@@ -81,21 +81,29 @@ def add_domain():
     if not domain:
         return jsonify({'error': '域名不能为空'}), 400
     
-    if config.add_domain(domain):
-        return jsonify({'success': True, 'message': f'已添加域名: {domain}'})
+    success, message = config.add_domain(domain)
+    if success:
+        return jsonify({'success': True, 'message': message})
     else:
-        return jsonify({'error': '域名已存在或无效'}), 400
+        return jsonify({'error': message}), 400
 
 
-@app.route('/api/domains/<domain>', methods=['DELETE'])
-def remove_domain(domain):
+@app.route('/api/domains/remove', methods=['POST'])
+def remove_domain():
     """
     删除屏蔽的域名
+    使用POST方法在请求体中传递域名，避免URL特殊字符问题
     """
+    data = request.get_json()
+    domain = data.get('domain', '').strip()
+    
+    if not domain:
+        return jsonify({'error': '域名不能为空'}), 400
+    
     if config.remove_domain(domain):
         return jsonify({'success': True, 'message': f'已删除域名: {domain}'})
     else:
-        return jsonify({'error': '域名不存在'}), 404
+        return jsonify({'error': f'域名不存在: {domain}'}), 404
 
 
 @app.route('/api/keywords', methods=['GET'])
@@ -125,15 +133,22 @@ def add_keyword():
         return jsonify({'error': '关键词已存在或无效'}), 400
 
 
-@app.route('/api/keywords/<keyword>', methods=['DELETE'])
-def remove_keyword(keyword):
+@app.route('/api/keywords/remove', methods=['POST'])
+def remove_keyword():
     """
     删除屏蔽的关键词
+    使用POST方法在请求体中传递关键词，避免URL特殊字符问题
     """
+    data = request.get_json()
+    keyword = data.get('keyword', '').strip()
+    
+    if not keyword:
+        return jsonify({'error': '关键词不能为空'}), 400
+    
     if config.remove_keyword(keyword):
         return jsonify({'success': True, 'message': f'已删除关键词: {keyword}'})
     else:
-        return jsonify({'error': '关键词不存在'}), 404
+        return jsonify({'error': f'关键词不存在: {keyword}'}), 404
 
 
 @app.route('/api/ips', methods=['GET'])
@@ -163,15 +178,22 @@ def add_ip():
         return jsonify({'error': 'IP已存在或无效'}), 400
 
 
-@app.route('/api/ips/<ip>', methods=['DELETE'])
-def remove_ip(ip):
+@app.route('/api/ips/remove', methods=['POST'])
+def remove_ip():
     """
     删除屏蔽的IP
+    使用POST方法在请求体中传递IP，避免URL特殊字符问题
     """
+    data = request.get_json()
+    ip = data.get('ip', '').strip()
+    
+    if not ip:
+        return jsonify({'error': 'IP地址不能为空'}), 400
+    
     if config.remove_ip(ip):
         return jsonify({'success': True, 'message': f'已删除IP: {ip}'})
     else:
-        return jsonify({'error': 'IP不存在'}), 404
+        return jsonify({'error': f'IP不存在: {ip}'}), 404
 
 
 @app.route('/api/server/start', methods=['POST'])

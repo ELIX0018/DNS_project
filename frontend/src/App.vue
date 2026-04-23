@@ -573,7 +573,9 @@ export default {
 
     const removeDomain = async (domain) => {
       try {
-        await axios.delete(`/api/domains/${encodeURIComponent(domain)}`)
+        await axios.post('/api/domains/remove', {
+          domain: domain
+        })
         showToast(`已删除域名: ${domain}`)
         fetchDomains()
         fetchStatus()
@@ -600,7 +602,9 @@ export default {
 
     const removeKeyword = async (keyword) => {
       try {
-        await axios.delete(`/api/keywords/${encodeURIComponent(keyword)}`)
+        await axios.post('/api/keywords/remove', {
+          keyword: keyword
+        })
         showToast(`已删除关键词: ${keyword}`)
         fetchKeywords()
         fetchStatus()
@@ -627,7 +631,9 @@ export default {
 
     const removeIp = async (ip) => {
       try {
-        await axios.delete(`/api/ips/${encodeURIComponent(ip)}`)
+        await axios.post('/api/ips/remove', {
+          ip: ip
+        })
         showToast(`已删除IP: ${ip}`)
         fetchIps()
         fetchStatus()
