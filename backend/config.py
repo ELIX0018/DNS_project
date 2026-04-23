@@ -159,12 +159,44 @@ class FilterConfig:
     def remove_domain(self, domain: str) -> bool:
         """
         移除屏蔽的域名
+        使用与 add_domain 相同的清理逻辑，确保匹配一致
         """
-        domain = domain.lower().strip()
-        if domain in self.blocked_domains:
-            self.blocked_domains.remove(domain)
-            self.save_config()
-            return True
+        # 清理输入的域名
+        cleaned_input = extract_domain_from_url(domain)
+        
+        # 遍历列表，尝试多种匹配方式
+        for blocked in list(self.blocked_domains):
+            # 方式1：清理后精确匹配（最常用）
+            # 例如：输入 "https://www.baidu.com/"，列表中有 "baidu.com"
+            blocked_cleaned = extract_domain_from_url(blocked)
+            
+            # 精确匹配
+            if blocked_cleaned == cleaned_input:
+                self.blocked_domains.remove(blocked)
+                self.save_config()
+                return True
+            
+            # 子域名匹配（类似 should_block 逻辑）
+            # 例如：输入 "www.baidu.com"，列表中有 "baidu.com"
+            if cleaned_input.endswith('.' + blocked_cleaned):
+                self.blocked_domains.remove(blocked)
+                self.save_config()
+                return True
+            
+            # 反向子域名匹配
+            # 例如：输入 "baidu.com"，列表中有 "www.baidu.com"
+            if blocked_cleaned.endswith('.' + cleaned_input):
+                self.blocked_domains.remove(blocked)
+                self.save_config()
+                return True
+            
+            # 方式2：原始字符串精确匹配（大小写不敏感）
+            # 处理列表中可能存在的旧格式数据
+            if blocked.lower().strip() == domain.lower().strip():
+                self.blocked_domains.remove(blocked)
+                self.save_config()
+                return True
+        
         return False
 
     def add_keyword(self, keyword: str) -> bool:
@@ -181,12 +213,17 @@ class FilterConfig:
     def remove_keyword(self, keyword: str) -> bool:
         """
         移除屏蔽的关键词
+        使用与 add_keyword 相同的清理逻辑，确保匹配一致
         """
         keyword = keyword.lower().strip()
-        if keyword in self.blocked_keywords:
-            self.blocked_keywords.remove(keyword)
-            self.save_config()
-            return True
+        
+        # 遍历列表，大小写不敏感匹配
+        for blocked in list(self.blocked_keywords):
+            if blocked.lower().strip() == keyword:
+                self.blocked_keywords.remove(blocked)
+                self.save_config()
+                return True
+        
         return False
 
     def add_ip(self, ip: str) -> bool:
@@ -203,12 +240,17 @@ class FilterConfig:
     def remove_ip(self, ip: str) -> bool:
         """
         移除屏蔽的IP地址
+        使用与 add_ip 相同的清理逻辑，确保匹配一致
         """
         ip = ip.strip()
-        if ip in self.blocked_ips:
-            self.blocked_ips.remove(ip)
-            self.save_config()
-            return True
+        
+        # 遍历列表，精确匹配
+        for blocked in list(self.blocked_ips):
+            if blocked.strip() == ip:
+                self.blocked_ips.remove(blocked)
+                self.save_config()
+                return True
+        
         return False
 
     def get_config(self) -> Dict:

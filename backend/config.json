@@ -3,11 +3,7 @@
         "doubleclick.net",
         "googlesyndication.com",
         "google-analytics.com",
-        "ads.google.com",
-        "twitter.com",
-        "https://www.google.com/",
-        "baidu.com",
-        "https://www.baidu.com/"
+        "ads.google.com"
     ],
     "blocked_keywords": [
         "ads",
